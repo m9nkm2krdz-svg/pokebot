@@ -8,7 +8,7 @@ from aiogram.types import WebAppInfo, InlineKeyboardMarkup, InlineKeyboardButton
 
 TOKEN = os.environ["BOT_TOKEN"]
 BASE = os.environ["WEBAPP_URL"].split("?")[0].rstrip("/")
-CARD_EVERY, CARDS_PER, LEVEL_EVERY, TURN_TIME, HAND_MAX, HP = 10, 2, 45, 30, 8, 100
+CARD_EVERY, CARDS_PER, LEVEL_EVERY, TURN_TIME, HAND_MAX, HP = 15, 2, 45, 30, 8, 100
 BOT = {"name": ""}
 
 # ---- рейтинг (на бесплатном Render файл стирается при перезапуске) ----
