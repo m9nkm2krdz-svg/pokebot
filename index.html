@@ -39,9 +39,9 @@ h4{margin:14px 4px 0;font-size:12px;color:#aab2ff;font-weight:800;letter-spacing
 .pc{position:absolute;inset:11px 11px 26px;background:radial-gradient(#fbf3de,#ecd9ae);border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
 .pc b{font-size:38px;filter:drop-shadow(0 2px 1px #0005)}.pc strong{font-size:18px;font-weight:800;color:#8a2020}.pc small{font-size:9px;font-weight:800;color:#6a4a1a}
 .rb{position:absolute;bottom:7px;left:-4px;right:-4px;z-index:2;background:linear-gradient(#f0dca8,#cba76a);border:2px solid #7a4f1c;border-radius:3px;font-size:9px;font-weight:800;text-align:center;padding:3px 2px;white-space:nowrap}
-.c:disabled{filter:grayscale(.6) brightness(.75);cursor:default}
+.c.fz::after{content:'🧊';position:absolute;inset:0;display:grid;place-items:center;font-size:44px;background:#9fe8ff66;border-radius:12px;z-index:3}.c:disabled{filter:grayscale(.6) brightness(.75);cursor:default}
 #ov{position:fixed;inset:0;background:#14162bf0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:18px;text-align:center;font-size:20px;font-weight:800;padding:20px;z-index:9}
-#ov button{font:inherit;font-size:16px;padding:12px 22px;border-radius:14px;border:3px solid #146b22;background:linear-gradient(#58d85f,#25a037);color:#fff}
+#ov small{font-size:13px;color:#aab2ff;font-weight:500;line-height:1.6}#ov button{font:inherit;font-size:16px;padding:12px 22px;border-radius:14px;border:3px solid #146b22;background:linear-gradient(#58d85f,#25a037);color:#fff}
 </style></head><body><div class="w">
 <div class="stage"><canvas id="cv" width="360" height="400"></canvas>
 <div class="hud"><div class="ttl"><b>⚔ Бой 1 на 1</b><small id="turn">Ищем соперника…</small></div>
@@ -55,27 +55,47 @@ h4{margin:14px 4px 0;font-size:12px;color:#aab2ff;font-weight:800;letter-spacing
 <button class="btn hl" id="hl"><span>❤️</span><div><b>Лечиться</b><small>Восстановить 9 HP</small></div></button></div>
 <h4>ТВОИ КАРТЫ · копи их — они растут с уровнем</h4>
 <div class="hand" id="hand"></div></div>
-<div id="ov"><div id="ovt">Ищем соперника…</div></div>
+<div id="ov"><div id="ovt">Подключаемся…</div></div>
 <script>
 const tg=window.Telegram.WebApp;tg.ready();tg.expand();
 const $=i=>document.getElementById(i),cv=$('cv'),ctx=cv.getContext('2d');
-const CARD={fire:['Огненный шар','🔥','#ff9a3d','#c2321e','#6a1b4d','урон'],ice:['Ледяная стрела','❄️','#6fe0ff','#2f7fd6','#4a2f9a','урон + слабость'],
+const CARD={fire:['Огненный шар','🔥','#ff9a3d','#c2321e','#6a1b4d','урон + ожог'],ice:['Ледяная стрела','❄️','#6fe0ff','#2f7fd6','#4a2f9a','урон + слабость'],
 bolt:['Молния','⚡','#ffe14d','#e08a1e','#6a2fa0','урон + оглушение'],shield:['Щит','🛡️','#4fd1c5','#2f6fd6','#3a2f8a','щит'],
-life:['Зелье лечения','🧪','#2fb6b0','#c8402e','#5a2f8a','лечение'],power:['Ярость','💢','#ff6fb0','#b3267a','#4a1f7a','след. атака']};
+life:['Зелье лечения','🧪','#2fb6b0','#c8402e','#5a2f8a','лечение'],power:['Ярость','💢','#ff6fb0','#b3267a','#4a1f7a','урон ×2'],
+vamp:['Вампиризм','🧛','#e0457b','#8a1b4d','#2a1040','урон + лечение'],thorns:['Шипы','🌵','#9bd45a','#3f8a3a','#2a3a6a','отражение'],
+silence:['Безмолвие','🤐','#c8d0e0','#6f7a9a','#2f2f5a','без карт'],steal:['Кража','🦝','#ffd24a','#b8741a','#4a2f6a','украсть карту'],
+poison:['Яд','☠️','#9be05a','#3a8a3a','#3a1f5a','урон + 3 хода'],guard:['Хранитель','👑','#ffe08a','#d09a2a','#5a3a8a','защита 3 хода'],
+freeze:['Заморозка','🧊','#bff2ff','#4fa8e0','#3a3a9a','заморозить карту'],loupe:['Лупа','🔍','#f0f0f0','#7a8ab0','#3a3a6a','узнать карту'],
+dodge:['Уклонение','💨','#d0d6ff','#7a86d0','#3a2f8a','увернуться'],star:['Созвездие','✨','#c9a8ff','#6a3ab0','#1f1a5a','до 3 карт'],
+swap:['Свап','🔄','#ff9aff','#a03ab0','#3a1f6a','случайный эффект']};
+const esc=x=>String(x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const C={me:{x:92,y:258},foe:{x:268,y:258}},FEET=318;
-const COL={attack:'#fff',fire:'#ff6a3d',ice:'#7fd8ff',bolt:'#ffe14d'},SELF={heal:'#5df28a',life:'#5df28a',shield:'#6aa8ff',power:'#ff4d8d'};
+const COL={attack:'#fff',fire:'#ff6a3d',ice:'#7fd8ff',bolt:'#ffe14d',vamp:'#e0457b',poison:'#7bd34a',silence:'#c8d0e0',steal:'#ffd24a',freeze:'#bff2ff'},SELF={heal:'#5df28a',life:'#5df28a',shield:'#6aa8ff',power:'#ff4d8d',thorns:'#9bd45a',guard:'#ffd86b',dodge:'#d0d6ff'};
 let S=null,fx=[],pops=[],shake={me:0,foe:0},T=0;
 const ws=new WebSocket((location.protocol=='https:'?'wss://':'ws://')+location.host+'/ws');
-ws.onopen=()=>ws.send(JSON.stringify({t:'join',init:tg.initData}));
-ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.t=='state'){S=m;$('ov').style.display='none';m.ev.forEach(play);ui();if(m.over)end();}};
+ws.onopen=()=>J({t:'hello',init:tg.initData});
+const ROOM=new URLSearchParams(location.search).get('room'),J=m=>ws.send(JSON.stringify(m)),HOME=()=>location.href=location.pathname+'?v=3';let MY=null;
+function menu(){$('ovt').innerHTML=`🐲 Битва драконов<br><small>Побед: ${MY.wins} · Боёв: ${MY.games}</small><button onclick="go('random')">⚔️ Случайный бой</button><button onclick="go('friend')">🤝 Позвать друга</button><button onclick="J({t:'top'})">🏆 Топ игроков</button>`;$('ov').style.display='flex';}
+function go(mode){$('ovt').innerHTML='Ищем соперника…<button onclick="HOME()">Отмена</button>';J({t:'join',mode});}
+ws.onmessage=e=>{const m=JSON.parse(e.data);
+ if(m.t=='hello'){MY=m;if(ROOM){$('ovt').textContent='Заходим в бой…';J({t:'join',mode:'room',room:ROOM});}else menu();}
+ else if(m.t=='room'){const l=`https://t.me/${m.bot}?start=r_${m.code}`,u='https://t.me/share/url?url='+encodeURIComponent(l)+'&text='+encodeURIComponent('Сразись со мной в битве драконов! 🐉');
+  $('ovt').innerHTML='Приглашение готово!<small>Отправь ссылку другу и жди здесь</small><button id="inv">📨 Отправить другу</button><button onclick="HOME()">Отмена</button>';$('inv').onclick=()=>tg.openTelegramLink(u);}
+ else if(m.t=='top'){$('ovt').innerHTML='🏆 Топ игроков<small>'+(m.list.map((r,i)=>`${i+1}. ${esc(r.name)} — ${r.wins} поб.`).join('<br>')||'Пока пусто')+'<br><br>Твоё место: '+(m.rank||'—')+'</small><button onclick="menu()">Назад</button>';}
+ else if(m.t=='err'){$('ovt').innerHTML=esc(m.msg)+'<button onclick="HOME()">В меню</button>';}
+ else if(m.t=='state'){S=m;$('ov').style.display='none';m.ev.forEach(play);ui();if(m.over)end();}};
 ws.onclose=()=>{if(!S||!S.over){$('ovt').textContent='Связь потеряна';$('ov').style.display='flex';}};
 const send=(t,i)=>ws.send(JSON.stringify({t,i}));$('atk').onclick=()=>send('attack');$('hl').onclick=()=>send('heal');
 
-function play(ev){const w=ev.who==S.you?'me':'foe',o=w=='me'?'foe':'me';
- if(ev.k=='stun'){pops.push({...C[w],txt:'ПРОПУСК',c:'#ffe14d',t:0});return;}
- fx.push(SELF[ev.k]?{from:w,to:w,t:0,d:.5,v:ev.v,c:SELF[ev.k],self:1,k:ev.k}:{from:w,to:o,t:0,d:.45,v:ev.v,c:COL[ev.k],k:ev.k});}
+function play(ev){const w=ev.who==S.you?'me':'foe',o=w=='me'?'foe':'me',Q=C[w];
+ if(ev.k=='txt'){pops.push({x:Q.x,y:Q.y-30,txt:ev.tx,c:'#ffe14d',t:0});return;}
+ if(ev.k=='dmg'){pops.push({x:Q.x,y:Q.y-60,txt:'-'+ev.v,c:ev.c=='poison'?'#7bd34a':'#ff6a3d',t:0});shake[w]=.3;return;}
+ if(ev.k=='loupe'){if(w=='me')pops.push({x:C.foe.x,y:C.foe.y-90,txt:'🔍 '+CARD[ev.c][0],c:'#fff',t:0});return;}
+ if(ev.k=='swap'){pops.push({x:Q.x,y:Q.y-90,txt:'🔄 '+CARD[ev.c][0],c:'#ff9aff',t:0});return;}
+ if(ev.k=='star'){pops.push({x:Q.x,y:Q.y-90,txt:'✨ СОЗВЕЗДИЕ',c:'#c9a8ff',t:0});return;}
+ fx.push(COL[ev.k]?{from:w,to:o,t:0,d:.45,v:ev.v,c:COL[ev.k],k:ev.k}:{from:w,to:w,t:0,d:.5,v:ev.v,c:SELF[ev.k]||'#fff',self:1,k:ev.k});}
 
-function stat(p){return (p.sh?'🛡'+p.sh+' ':'')+(p.pw?'💢 ':'')+(p.weak?'❄️':'');}
+function stat(p){return (p.sh?'🛡'+p.sh+' ':'')+(p.pw?'💢':'')+(p.weak?'❄️':'')+(p.poison?'☠️'+p.poison:'')+(p.burn?'🔥':'')+(p.thorns?'🌵':'')+(p.guard?'👑'+p.guard:'')+(p.dodge?'💨':'')+(p.silent?'🤐':'');}
 function ui(){const my=S.turn==S.you;
  $('mn').textContent=S.me.name;$('fn').textContent=S.foe.name;
  $('mb').style.width=S.me.hp+'%';$('fb').style.width=S.foe.hp+'%';
@@ -85,13 +105,13 @@ function ui(){const my=S.turn==S.you;
  $('lv').textContent='Уровень '+S.lvl;$('cd').textContent='Карта через '+S.card_in+'с';
  $('atk').disabled=$('hl').disabled=!my||S.over;
  const h=$('hand');h.innerHTML='';
- S.me.hand.forEach((c,i)=>{const d=CARD[c.k],b=document.createElement('button');b.className='c';
+ S.me.hand.forEach((c,i)=>{const d=CARD[c.k],b=document.createElement('button');b.className='c'+(c.f?' fz':'');
   b.style.cssText=`--a:${d[2]};--b:${d[3]};--c:${d[4]}`;
-  b.innerHTML=`<span class="gem"></span><div class="pc"><b>${d[1]}</b><strong>${c.k=='power'?'×2':c.v}</strong><small>${d[5]}</small></div><div class="rb">${d[0]}</div>`;
-  b.disabled=!my||S.me.used||S.over;b.onclick=()=>send('card',i);h.appendChild(b);});
+  b.innerHTML=`<span class="gem"></span><div class="pc"><b>${d[1]}</b><strong>${c.v||''}</strong><small>${d[5]}</small></div><div class="rb">${d[0]}</div>`;
+  b.disabled=!my||S.me.used||S.over||S.me.silent||c.f;b.onclick=()=>send('card',i);h.appendChild(b);});
  if(!S.me.hand.length)h.innerHTML='<div class="empty">Новая карта каждые 20 секунд…</div>';}
 function end(){const w=S.win==S.you;setTimeout(()=>{$('ov').style.display='flex';
- $('ovt').innerHTML=(w?'🏆 ПОБЕДА!':'💀 ПОРАЖЕНИЕ')+'<br><button onclick="location.reload()">Ещё бой</button>';},900);}
+ $('ovt').innerHTML=(w?'🏆 ПОБЕДА!':'💀 ПОРАЖЕНИЕ')+'<br><button onclick="HOME()">Ещё бой</button>';},900);}
 
 /* ---------- фон-арена (рисуется один раз) ---------- */
 const bg=document.createElement('canvas');bg.width=360;bg.height=400;
